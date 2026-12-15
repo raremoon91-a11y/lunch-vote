@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { supabase } from './supabase'
 import LunchMessagePanel from './components/LunchMessagePanel'
@@ -77,17 +77,29 @@ function App() {
 
   // 점심멘트 생성 모달 열림 상태
   const [isLunchMessageOpen, setIsLunchMessageOpen] = useState(false)
+  const lunchMessageOpenBtnRef = useRef(null)
+
+  // 모달을 inert로 숨기기 전에, 모달 내부에 남은 포커스를 해제하고
+  // 열었던 트리거 버튼으로 포커스를 돌려준 뒤 닫습니다.
+  const closeLunchMessageModal = useCallback(() => {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur()
+    }
+
+    setIsLunchMessageOpen(false)
+    lunchMessageOpenBtnRef.current?.focus()
+  }, [])
 
   useEffect(() => {
     if (!isLunchMessageOpen) return
 
     const handleKeyDown = e => {
-      if (e.key === 'Escape') setIsLunchMessageOpen(false)
+      if (e.key === 'Escape') closeLunchMessageModal()
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isLunchMessageOpen])
+  }, [isLunchMessageOpen, closeLunchMessageModal])
 
   // 투표 중복 클릭 방지
   const [isVoting, setIsVoting] = useState(false)
@@ -979,6 +991,7 @@ function App() {
           {view === 'vote' && (
             <button
               type="button"
+              ref={lunchMessageOpenBtnRef}
               className="lunch-message-open-btn"
               onClick={() => setIsLunchMessageOpen(true)}
               aria-haspopup="dialog"
@@ -2102,10 +2115,10 @@ function App() {
         className={`lunch-message-modal-backdrop${isLunchMessageOpen ? ' is-open' : ''}`}
         onClick={e => {
           if (e.target === e.currentTarget) {
-            setIsLunchMessageOpen(false)
+            closeLunchMessageModal()
           }
         }}
-        aria-hidden={!isLunchMessageOpen}
+        inert={!isLunchMessageOpen}
       >
         <div
           className="lunch-message-modal"
@@ -2118,7 +2131,7 @@ function App() {
             <button
               type="button"
               className="lunch-message-modal__close-btn"
-              onClick={() => setIsLunchMessageOpen(false)}
+              onClick={closeLunchMessageModal}
               aria-label="점심멘트 생성 닫기"
             >
               ✕

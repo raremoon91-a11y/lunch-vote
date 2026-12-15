@@ -15,19 +15,29 @@ create table if not exists public.lunch_messages (
 
 alter table public.lunch_messages enable row level security;
 
+-- RLS 정책과는 별도로 테이블 접근 권한(GRANT)이 필요합니다.
+-- (Supabase 신규 프로젝트에서는 anon/authenticated에 기본 권한이 부여되지 않을 수 있음)
+-- 프론트엔드는 anon 키로 조회/저장(upsert)을 수행하므로 세 권한을 모두 부여합니다.
+grant select, insert, update
+  on public.lunch_messages
+  to anon, authenticated;
+
 -- 기존 votes/favorites와 동일하게 anon 접근 허용 (사내 소규모 앱 전제)
 drop policy if exists "lunch_messages_select_all" on public.lunch_messages;
 create policy "lunch_messages_select_all"
   on public.lunch_messages for select
+  to anon, authenticated
   using (true);
 
 drop policy if exists "lunch_messages_insert_all" on public.lunch_messages;
 create policy "lunch_messages_insert_all"
   on public.lunch_messages for insert
+  to anon, authenticated
   with check (true);
 
 drop policy if exists "lunch_messages_update_all" on public.lunch_messages;
 create policy "lunch_messages_update_all"
   on public.lunch_messages for update
+  to anon, authenticated
   using (true)
   with check (true);
