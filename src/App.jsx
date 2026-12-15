@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { supabase } from './supabase'
+import LunchMessagePanel from './components/LunchMessagePanel'
+import TodayMessageBanner from './components/TodayMessageBanner'
+import { buildFoodCategories, fetchTodayLunchMessage } from './lib/lunchMessage'
 
 import './App.css'
 
@@ -69,6 +72,23 @@ function App() {
   const [favorites, setFavorites] = useState([])
   const [votes, setVotes] = useState([])
 
+  // 오늘 확정된 점심 멘트 (투표 상단 배너 + 공유 패널 초기값)
+  const [todayLunchMessage, setTodayLunchMessage] = useState(null)
+
+  // 점심멘트 생성 모달 열림 상태
+  const [isLunchMessageOpen, setIsLunchMessageOpen] = useState(false)
+
+  useEffect(() => {
+    if (!isLunchMessageOpen) return
+
+    const handleKeyDown = e => {
+      if (e.key === 'Escape') setIsLunchMessageOpen(false)
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [isLunchMessageOpen])
+
   // 투표 중복 클릭 방지
   const [isVoting, setIsVoting] = useState(false)
 
@@ -89,47 +109,6 @@ function App() {
 
   // 투표 화면 검색어
   const [voteKeyword, setVoteKeyword] = useState('')
-
-
-  // =====================================================
-  // 1. 초기 세팅
-  // =====================================================
-
-  useEffect(() => {
-    fetchFavorites()
-    fetchVotes()
-
-
-    const subscription = supabase
-      .channel('votes-channel')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'votes'
-        },
-        () => {
-          fetchVotes()
-        }
-      )
-      .subscribe()
-
-
-    const script = document.createElement('script')
-
-    script.src =
-      `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${import.meta.env.VITE_KAKAO_MAP_KEY}&autoload=false&libraries=services`
-
-    script.onload = () => {
-      window.kakao.maps.load(() => setIsMapLoaded(true))
-    }
-
-    document.head.appendChild(script)
-
-
-    return () => supabase.removeChannel(subscription)
-  }, [])
 
 
   const fetchFavorites = async () => {
@@ -166,6 +145,70 @@ function App() {
       setVotes(data)
     }
   }
+
+
+  // =====================================================
+  // 1. 초기 세팅
+  // =====================================================
+
+  useEffect(() => {
+    // 마운트 시 초기 데이터 로드 (비동기 조회라 setState는 await 이후 콜백에서 일어남)
+    void (async () => {
+      await fetchFavorites()
+      await fetchVotes()
+    })()
+    fetchTodayLunchMessage().then(setTodayLunchMessage)
+
+
+    const subscription = supabase
+      .channel('votes-channel')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'votes'
+        },
+        () => {
+          fetchVotes()
+        }
+      )
+      .subscribe()
+
+
+    const lunchMessageSubscription = supabase
+      .channel('lunch-messages-channel')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'lunch_messages'
+        },
+        () => {
+          fetchTodayLunchMessage().then(setTodayLunchMessage)
+        }
+      )
+      .subscribe()
+
+
+    const script = document.createElement('script')
+
+    script.src =
+      `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${import.meta.env.VITE_KAKAO_MAP_KEY}&autoload=false&libraries=services`
+
+    script.onload = () => {
+      window.kakao.maps.load(() => setIsMapLoaded(true))
+    }
+
+    document.head.appendChild(script)
+
+
+    return () => {
+      supabase.removeChannel(subscription)
+      supabase.removeChannel(lunchMessageSubscription)
+    }
+  }, [])
 
 
   // =====================================================
@@ -881,6 +924,15 @@ function App() {
       })
 
 
+  // Gemini 멘트 생성용 데이터 (투표 공정성: 상호명은 프롬프트에 넣지 않음)
+  // - foodCategories: 일반 음식 갈래만 추출해 프롬프트 참고용으로 전달
+  // - forbiddenShopNames: 서버 후처리 필터 전용 (생성 텍스트에 섞이면 치환)
+  const foodCategoriesForMessage = buildFoodCategories(favorites)
+  const forbiddenShopNames = favorites
+    .map(fav => fav.place_name)
+    .filter(Boolean)
+
+
   // =====================================================
   // 렌더링
   // =====================================================
@@ -918,9 +970,23 @@ function App() {
           style={{
             display: 'flex',
             gap: '8px',
-            alignItems: 'center'
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            justifyContent: 'flex-end'
           }}
         >
+
+          {view === 'vote' && (
+            <button
+              type="button"
+              className="lunch-message-open-btn"
+              onClick={() => setIsLunchMessageOpen(true)}
+              aria-haspopup="dialog"
+            >
+              ✨ 점심멘트 생성
+            </button>
+          )}
+
 
           {view === 'vote' && (
 
@@ -1017,6 +1083,10 @@ function App() {
       {view === 'vote' && (
 
         <div className="vote-view">
+
+
+          {/* 오늘의 점심 한마디 배너 (카톡 카드로 들어온 동료가 상단에서 확인) */}
+          <TodayMessageBanner message={todayLunchMessage} />
 
 
           {/* 1위 / 총 참여자 현황판 */}
@@ -2025,6 +2095,44 @@ function App() {
 
         </div>
       )}
+
+
+      {/* 점심멘트 생성 모달 (상단 '✨ 점심멘트 생성' 버튼으로 열기) */}
+      <div
+        className={`lunch-message-modal-backdrop${isLunchMessageOpen ? ' is-open' : ''}`}
+        onClick={e => {
+          if (e.target === e.currentTarget) {
+            setIsLunchMessageOpen(false)
+          }
+        }}
+        aria-hidden={!isLunchMessageOpen}
+      >
+        <div
+          className="lunch-message-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label="점심멘트 생성"
+        >
+          <div className="lunch-message-modal__header">
+            <h2>✨ 점심멘트 생성</h2>
+            <button
+              type="button"
+              className="lunch-message-modal__close-btn"
+              onClick={() => setIsLunchMessageOpen(false)}
+              aria-label="점심멘트 생성 닫기"
+            >
+              ✕
+            </button>
+          </div>
+
+          <LunchMessagePanel
+            foodCategories={foodCategoriesForMessage}
+            forbiddenNames={forbiddenShopNames}
+            todayMessage={todayLunchMessage}
+            onTodayMessageSaved={setTodayLunchMessage}
+          />
+        </div>
+      </div>
 
     </div>
   )

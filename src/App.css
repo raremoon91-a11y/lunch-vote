@@ -101,6 +101,318 @@ input[type="text"], input {
   color: #111111;
 }
 
+/* ===================================================== */
+/* 오늘의 점심 한마디 배너 + 멘트 생성/공유 패널          */
+/* ===================================================== */
+
+.today-message-banner {
+  background: linear-gradient(135deg, #fff8e1 0%, #fff3e0 100%);
+  border: 1px solid #ffe0b2;
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin-bottom: 12px;
+  text-align: left;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+
+.today-message-banner__label {
+  font-size: 14px;
+  font-weight: bold;
+  color: #e65100;
+  margin-bottom: 8px;
+}
+
+.today-message-banner__date {
+  font-size: 11px;
+  font-weight: normal;
+  color: #999;
+  margin-left: 6px;
+}
+
+.today-message-banner__body {
+  font-size: 14px;
+  line-height: 1.65;
+  color: #333;
+  white-space: pre-line;
+  word-break: keep-all;
+}
+
+.lunch-share-panel {
+  background: #ffffff;
+  border: 1px solid #ffe0b2;
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 12px;
+  text-align: left;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+
+.lunch-share-panel__title {
+  margin: 0 0 6px 0;
+  font-size: 17px;
+}
+
+.lunch-share-panel__desc {
+  font-size: 13px;
+  color: #666;
+  margin: 0 0 14px 0;
+  line-height: 1.5;
+}
+
+.lunch-share-panel__generate-btn {
+  width: 100%;
+  padding: 13px;
+  font-size: 15px;
+  font-weight: bold;
+  color: #ffffff;
+  background: linear-gradient(135deg, #7b1fa2 0%, #2196f3 100%);
+  border: none;
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+
+.lunch-share-panel__generate-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.lunch-share-panel__source {
+  font-size: 12px;
+  color: #7b1fa2;
+  font-weight: bold;
+  margin: 0 0 10px 0;
+}
+
+.lunch-share-panel__field {
+  margin-bottom: 12px;
+}
+
+.lunch-share-panel__field label {
+  display: block;
+  font-size: 13px;
+  font-weight: bold;
+  color: #444;
+  margin-bottom: 6px;
+}
+
+.lunch-share-panel__field label span {
+  font-weight: normal;
+  color: #999;
+  font-size: 11px;
+}
+
+.lunch-share-panel__field input,
+.lunch-share-panel__field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+  line-height: 1.55;
+  outline: none;
+  background: #ffffff;
+  color: #111111;
+}
+
+.lunch-share-panel__field textarea {
+  resize: vertical;
+  white-space: pre-line;
+}
+
+.lunch-share-panel__field input:focus,
+.lunch-share-panel__field textarea:focus {
+  border-color: #ffb74d;
+}
+
+.lunch-share-panel__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.lunch-share-panel__main-btn {
+  width: 100%;
+  padding: 14px;
+  font-size: 15px;
+  font-weight: bold;
+  background: #fee500;
+  color: #3c1e1e;
+  border: none;
+  border-radius: 10px;
+}
+
+.lunch-share-panel__main-btn:disabled,
+.lunch-share-panel__sub-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.lunch-share-panel__sub-btn {
+  width: 100%;
+  padding: 12px;
+  font-size: 14px;
+  font-weight: bold;
+  background: #ffffff;
+  color: #555;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+}
+
+.lunch-share-panel__hint {
+  font-size: 11px;
+  color: #999;
+  line-height: 1.5;
+  margin-top: 10px;
+}
+
+.lunch-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 9999;
+  max-width: calc(100vw - 32px);
+  background: #222222;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: bold;
+  line-height: 1.5;
+  padding: 12px 18px;
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  text-align: center;
+}
+
+/* 상단 헤더의 점심멘트 생성 버튼 (패스할게요 버튼 바로 왼쪽) */
+.lunch-message-open-btn {
+  padding: 6px 12px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  background: linear-gradient(135deg, #7b1fa2 0%, #9c27b0 100%);
+  color: #ffffff !important;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 13px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* 생성 소스 배지 (Gemini 실시간 생성 / 기본 멘트 Fallback / 확정 멘트) */
+.lunch-source-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 12px 0;
+}
+
+.lunch-source-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: bold;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  line-height: 1.4;
+}
+
+.lunch-source-badge.is-gemini {
+  background: #f3e5f5;
+  color: #7b1fa2;
+  border-color: #ce93d8;
+}
+
+.lunch-source-badge.is-fallback {
+  background: #fff3e0;
+  color: #e65100;
+  border-color: #ffcc80;
+}
+
+.lunch-source-badge.is-saved {
+  background: #e8f5e9;
+  color: #2e7d32;
+  border-color: #a5d6a7;
+}
+
+.lunch-source-badge__reason {
+  font-size: 11px;
+  color: #999;
+}
+
+/* 점심멘트 생성 모달 */
+.lunch-message-modal-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.55);
+  align-items: flex-start;
+  justify-content: center;
+  overflow-y: auto;
+  padding: 24px 14px;
+  box-sizing: border-box;
+}
+
+.lunch-message-modal-backdrop.is-open {
+  display: flex;
+}
+
+.lunch-message-modal {
+  width: 100%;
+  max-width: 560px;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+  box-sizing: border-box;
+}
+
+.lunch-message-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px 10px 20px;
+}
+
+.lunch-message-modal__header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.lunch-message-modal__close-btn {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #f5f5f5;
+  color: #333;
+  border: 1px solid #e0e0e0;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  line-height: 1;
+}
+
+/* 모달 안에서는 패널을 카드 테두리 없이 표시 */
+.lunch-message-modal .lunch-share-panel {
+  border: none;
+  box-shadow: none;
+  margin-bottom: 0;
+  padding: 2px 20px 20px 20px;
+  border-radius: 0;
+}
+
 @media (max-width: 900px) {
   .content {
     grid-template-columns: 1fr;
